@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Potes Sync 🎯</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    min-height:100vh; padding:16px;
+    background: linear-gradient(160deg,#0ea5e9,#8b5cf6 60%,#ec4899);
+    background-attachment: fixed;
+    touch-action: manipulation;
+  }
+  .wrap { max-width:440px; margin:0 auto; display:flex; flex-direction:column; gap:14px; padding-top:24px; }
+  h1 { color:#fff; text-align:center; font-size:1.9rem; text-shadow:0 2px 8px rgba(0,0,0,.25); }
+  .sub { color:rgba(255,255,255,.9); text-align:center; font-weight:600; }
+  .card { background:#fff; border-radius:24px; padding:20px; box-shadow:0 12px 32px rgba(0,0,0,.18); }
+  .card h2 { font-size:1.05rem; margin-bottom:10px; }
+  .purple-t { color:#7c3aed; } .sky-t { color:#0369a1; } .green-t { color:#047857; }
+  input {
+    width:100%; padding:14px; font-size:1.05rem; border-radius:14px;
+    border:2px solid #e2e8f0; outline:none; margin-bottom:10px; background:#fff;
+  }
+  input:focus { border-color:#8b5cf6; }
+  .row { display:flex; gap:8px; }
+  .row input { min-width:0; }
+  .code-in { width:96px !important; text-align:center; font-weight:800; text-transform:uppercase; letter-spacing:3px; font-size:1.15rem !important; }
+  button {
+    width:100%; padding:16px; font-size:1.1rem; font-weight:800; color:#fff;
+    border:none; border-radius:16px; cursor:pointer; box-shadow:0 6px 16px rgba(0,0,0,.2);
+    transition:transform .08s; font-family:inherit;
+  }
+  button:active { transform:scale(.96); }
+  button:disabled { opacity:.5; }
+  .btn-purple { background:linear-gradient(135deg,#8b5cf6,#7c3aed); }
+  .btn-sky { background:linear-gradient(135deg,#0ea5e9,#0284c7); }
+  .btn-green { background:linear-gradient(135deg,#10b981,#059669); }
+  .btn-amber { background:linear-gradient(135deg,#f59e0b,#d97706); }
+  .btn-gray { background:#e2e8f0; color:#475569; box-shadow:none; }
+  .status { text-align:center; color:#fff; font-weight:700; text-shadow:0 1px 4px rgba(0,0,0,.3); }
+  .bigcode { font-size:3rem; font-weight:900; letter-spacing:10px; text-align:center; color:#7c3aed; margin:6px 0; }
+  .muted { color:#64748b; font-size:.85rem; text-align:center; }
+  .player { display:flex; align-items:center; gap:10px; background:#f1f5f9; border-radius:12px; padding:10px 12px; font-weight:700; color:#334155; }
+  .bar-wrap { display:flex; align-items:center; gap:8px; margin:6px 0; }
+  .bar-name { width:88px; font-size:.85rem; font-weight:800; color:#334155; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bar-track { flex:1; height:20px; background:#f1f5f9; border-radius:10px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:10px; background:linear-gradient(90deg,#34d399,#059669); transition:width .6s ease; }
+  .bar-n { width:26px; text-align:right; font-weight:800; font-size:.85rem; color:#475569; }
+  .chip { display:inline-block; background:#fef3c7; color:#92400e; border-radius:999px; padding:6px 12px; font-weight:800; font-size:.85rem; margin:3px; }
+  .toast {
+    position:fixed; top:12px; left:50%; transform:translateX(-50%);
+    background:rgba(15,23,42,.92); color:#fff; padding:10px 18px; border-radius:14px;
+    font-weight:700; box-shadow:0 8px 24px rgba(0,0,0,.3); z-index:99; display:none;
+  }
+  .cardtitle { background:#fff; border-radius:24px; padding:24px; text-align:center; box-shadow:0 12px 32px rgba(0,0,0,.18); }
+  .cardtitle .round { color:#059669; font-size:.8rem; font-weight:800; text-transform:uppercase; letter-spacing:1px; }
+  .cardtitle .text { color:#065f46; font-size:1.35rem; font-weight:900; line-height:1.35; margin-top:6px; }
+  .hidden { display:none !important; }
+  .confetti { position:fixed; top:-40px; font-size:22px; animation:fall linear forwards; z-index:98; pointer-events:none; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(340deg); opacity:.4; } }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="wrap">
+
+  <!-- HOME -->
+  <div id="scr-home">
+    <h1>📱📱📱 Potes Sync</h1>
+    <p class="sub">Chacun sur son appareil, un seul code de salon !</p>
+    <div class="card">
+      <h2 class="purple-t">👑 Créer un salon</h2>
+      <input id="name-create" placeholder="Ton prénom…" autocomplete="off">
+      <button class="btn-purple" onclick="startHost()">Créer le salon 🎉</button>
+    </div>
+    <div class="card">
+      <h2 class="sky-t">🙋 Rejoindre un salon</h2>
+      <div class="row">
+        <input id="name-join" placeholder="Ton prénom…" autocomplete="off">
+        <input id="code-join" class="code-in" placeholder="CODE" maxlength="4" autocomplete="off">
+      </div>
+      <button class="btn-sky" onclick="startJoin()">Rejoindre 🚀</button>
+    </div>
+    <p class="status" id="status"></p>
+  </div>
+
+  <!-- LOBBY -->
+  <div id="scr-lobby" class="hidden">
+    <h1>Salon prêt !</h1>
+    <div class="card" style="text-align:center">
+      <p class="muted">Code du salon</p>
+      <p class="bigcode" id="lobby-code"></p>
+      <p class="muted">Tes potes ouvrent ce même lien → « Rejoindre » → tapent ce code</p>
+      <button class="btn-green" style="margin-top:12px" onclick="shareInvite()">📤 Partager le lien d'invitation</button>
+    </div>
+    <div class="card">
+      <h2 class="green-t">Joueurs connectés (<span id="lobby-count">1</span>)</h2>
+      <div id="lobby-players" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+    <button id="btn-start" class="btn-purple" onclick="hostStart()">Lancer la partie 🚀</button>
+    <p class="status" id="lobby-status"></p>
+  </div>
+
+  <!-- GAME -->
+  <div id="scr-game" class="hidden">
+    <div class="card" style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.2);color:#fff">
+      <b style="font-size:.9rem">🎯 Potes Sync · <span id="g-code"></span></b>
+      <span style="font-size:.9rem" id="g-nplayers"></span>
+    </div>
+    <div class="cardtitle">
+      <p class="round">Manche <span id="g-round">1</span></p>
+      <p class="text" id="g-card"></p>
+    </div>
+    <div class="card" id="g-votebox">
+      <p id="g-votehint" style="text-align:center;font-weight:800;color:#334155;margin-bottom:12px"></p>
+      <div class="vote-grid" id="g-votes"></div>
+      <button id="g-reveal" class="btn-amber hidden" style="margin-top:12px" onclick="hostReveal()">Révéler les résultats 🎉</button>
+    </div>
+    <div class="card" id="g-results" style="display:none">
+      <p style="text-align:center;font-weight:800;color:#334155;margin-bottom:10px">Résultats 📊</p>
+      <div id="g-bars"></div>
+      <button id="g-next" class="btn-green hidden" style="margin-top:14px" onclick="hostNext()">Manche suivante →</button>
+      <p class="muted hidden" id="g-waitnext">L'hôte lance la manche suivante… ⏳</p>
+    </div>
+    <div class="card">
+      <p style="font-weight:800;color:#334155;margin-bottom:8px">🏆 Scores</p>
+      <div id="g-scores"></div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+// ---------- constantes ----------
+const PREFIX = "potes-sync-v1-";
+const CARDS = [
+  "Qui est le plus susceptible de survivre à une apocalypse zombie ?",
+  "Qui partira le dernier en soirée ?",
+  "Qui oubliera son parapluie un jour de pluie ?",
+  "Qui devient le plus drôle après deux verres ?",
+  "Qui dépenserait tout son argent en un week-end ?",
+  "Qui se perdrait même avec un GPS ?",
+  "Qui a le plus de chances de devenir célèbre ?",
+  "Qui raconte toujours la même histoire ?",
+  "Qui serait le pire cobaye pour garder un secret ?",
+  "Qui pleurerait devant une pub de croquettes ?",
+  "Qui serait le premier à accepter un voyage gratuit sans demander où ?",
+  "Qui donnerait son mot de passe à un inconnu contre un kebab ?",
+  "Qui organisera le meilleur barbecue de l'été ?",
+  "Qui survivrait le plus longtemps sans téléphone ?",
+];
+const EMO = ["🎊","🎉","⭐","✨","💜","🧡","🎈"];
+
+// ---------- état ----------
+let role = null;            // 'host' | 'guest'
+let roomCode = "";
+let meId = "";
+let peer = null;
+let conns = [];             // host: connexions entrantes
+let conn = null;            // guest: connexion vers l'hôte
+let state = null;           // état partagé
+let votedThisRound = false;
+
+const $ = (id) => document.getElementById(id);
+const show = (id) => { ["scr-home","scr-lobby","scr-game"].forEach(s => $(s).classList.add("hidden")); $(id).classList.remove("hidden"); };
+const setStatus = (t) => { $("status").textContent = t; $("lobby-status").textContent = t; };
+
+function toast(t) {
+  const el = $("toast"); el.textContent = t; el.style.display = "block";
+  clearTimeout(el._t); el._t = setTimeout(() => el.style.display = "none", 2200);
+}
+function confetti(n = 16) {
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement("span");
+    el.className = "confetti"; el.textContent = EMO[i % EMO.length];
+    el.style.left = Math.random() * 100 + "vw";
+    el.style.animationDuration = (1.4 + Math.random() * 1.4) + "s";
+    el.style.animationDelay = (Math.random() * .4) + "s";
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+}
+function makeCode() {
+  const c = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  return Array.from({length:4}, () => c[Math.floor(Math.random()*c.length)]).join("");
+}
+function shuffled(a) { const x=[...a]; for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; }
+
+function freshState(hostName) {
+  return {
+    players: [{ id:"host", name:hostName, score:0 }],
+    round: 0, votes: [], revealed: false, deck: shuffled(CARDS), card: null,
+  };
+}
+function nextRound(s) {
+  s.round += 1; s.votes = []; s.revealed = false;
+  if (s.deck.length === 0) s.deck = shuffled(CARDS);
+  s.card = s.deck.pop();
+}
+
+function peerReady() { return typeof Peer !== "undefined"; }
+
+// ---------- hôte ----------
+function startHost() {
+  const name = $("name-create").value.trim() || "Hôte";
+  if (!peerReady()) { setStatus("⚠️ Le service de connexion n'a pas chargé. Vérifie ta connexion puis recharge la page."); return; }
+  setStatus("Création du salon…");
+  roomCode = makeCode();
+  meId = "host";
+  role = "host";
+  state = freshState(name);
+  nextRound(state);
+  peer = new Peer(PREFIX + roomCode);
+  peer.on("open", () => {
+    $("lobby-code").textContent = roomCode;
+    $("g-code").textContent = roomCode;
+    renderLobby();
+    show("scr-lobby");
+    setStatus("Salon prêt !");
+  });
+  peer.on("error", (e) => setStatus("Erreur : " + (e.type || "connexion") + (e.type === "unavailable-id" ? " (code déjà pris, réessaie)" : "")));
+  peer.on("connection", (c) => {
+    conns.push(c);
+    c.on("open", () => broadcast());
+    c.on("data", (msg) => {
+      if (msg.type === "join") {
+        state.players.push({ id: msg.id, name: msg.name, score: 0 });
+        toast(msg.name + " a rejoint 🎉");
+      } else if (msg.type === "vote") {
+        if (!state.revealed && !state.votes.some(v => v.voterId === msg.voterId)) state.votes.push({ voterId: msg.voterId, targetIdx: msg.targetIdx });
+      }
+      broadcast();
+    });
+    c.on("close", () => {
+      conns = conns.filter(x => x !== c);
+      state.players = state.players.filter(p => p.id !== c.peer);
+      broadcast();
+    });
+  });
+}
+
+function broadcast() {
+  for (const c of conns) { try { c.send({ type:"state", state }); } catch(e){} }
+  render();
+}
+
+function hostReveal() {
+  state.revealed = true;
+  const tally = {};
+  state.votes.forEach(v => tally[v.targetIdx] = (tally[v.targetIdx]||0)+1);
+  const max = Math.max(0, ...Object.values(tally));
+  state.votes.forEach(v => { const p = state.players.find(x=>x.id===v.voterId); if (p) p.score += 1; });
+  state.players.forEach((p,i) => { if (tally[i] === max && max > 0) p.score += 3; });
+  confetti();
+  broadcast();
+}
+
+function hostNext() { nextRound(state); votedThisRound = false; broadcast(); }
+
+function hostStart() {
+  if (state.players.length < 2) return;
+  votedThisRound = false;
+  show("scr-game");
+  broadcast();
+}
+
+// ---------- invité ----------
+function startJoin() {
+  const name = $("name-join").value.trim();
+  const code = $("code-join").value.trim().toUpperCase();
+  if (!name || code.length < 4) { toast("Mets ton prénom et le code à 4 caractères"); return; }
+  if (!peerReady()) { setStatus("⚠️ Le service de connexion n'a pas chargé. Vérifie ta connexion puis recharge la page."); return; }
+  setStatus("Connexion au salon " + code + "…");
+  roomCode = code;
+  role = "guest";
+  meId = Math.random().toString(36).slice(2,9);
+  peer = new Peer();
+  conn = peer.connect(PREFIX + code, { reliable: true });
+  conn.on("open", () => {
+    conn.send({ type:"join", id: meId, name });
+    show("scr-game");
+    $("g-code").textContent = code;
+    setStatus("");
+  });
+  conn.on("data", (msg) => {
+    if (msg.type === "state") {
+      const prevRound = state ? state.round : -1;
+      state = msg.state;
+      if (state.round !== prevRound) votedThisRound = false;
+      render();
+    }
+  });
+  peer.on("error", (e) => setStatus(e.type === "peer-unavailable" ? "Salon introuvable, vérifie le code" : "Erreur : " + (e.type || "?")));
+}
+
+function vote(i) {
+  if (votedThisRound || state.revealed) return;
+  votedThisRound = true;
+  if (role === "host") {
+    if (!state.votes.some(v => v.voterId === "host")) state.votes.push({ voterId:"host", targetIdx:i });
+    broadcast();
+  } else {
+    conn.send({ type:"vote", voterid: meId, targetIdx:i });
+  }
+  toast("Vote envoyé 🤫");
+}
+
+// ---------- partage ----------
+function inviteLink() {
+  return location.origin + location.pathname + "?code=" + roomCode;
+}
+function shareInvite() {
+  const link = inviteLink();
+  const text = "Rejoins ma partie Potes Sync 🎯 ! Ouvre ce lien puis entre le code " + roomCode;
+  if (navigator.share) {
+    navigator.share({ title:"Potes Sync", text, url: link }).catch(()=>{});
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(text + " " + link).then(() => toast("Lien copié ! Colle-le à tes potes 📳"));
+  } else {
+    prompt("Copie ce lien :", link);
+  }
+}
+
+// ---------- rendu ----------
+function render() {
+  if (!state) return;
+  const s = state;
+
+  if (!$("scr-lobby").classList.contains("hidden")) renderLobby();
+  if ($("scr-game").classList.contains("hidden")) return;
+
+  $("g-round").textContent = s.round;
+  $("g-card").textContent = s.card || "";
+  $("g-nplayers").textContent = s.players.length + " joueurs";
+
+  const alreadyVoted = s.votes.some(v => v.voterId === meId) || votedThisRound;
+
+  $("g-votehint").textContent = s.revealed ? "" :
+    (alreadyVoted ? "Vote envoyé ! On attend les autres… ⏳" : "Vote en secret : qui est-ce ? 🤫");
+  const vg = $("g-votes"); vg.innerHTML = "";
+  if (!s.revealed) {
+    s.players.forEach((p, i) => {
+      const b = document.createElement("button");
+      b.className = "btn-green"; b.textContent = p.name;
+      b.disabled = alreadyVoted;
+      if (alreadyVoted) b.style.opacity = .5;
+      b.onclick = () => vote(i);
+      vg.appendChild(b);
+    });
+  }
+  const nvotes = s.votes.length;
+  const rev = $("g-reveal");
+  rev.classList.toggle("hidden", !(role === "host" && !s.revealed && nvotes > 0));
+  rev.textContent = "Révéler les résultats (" + nvotes + "/" + s.players.length + " votes) 🎉";
+  $("g-votebox").style.display = s.revealed ? "none" : "block";
+
+  $("g-results").style.display = s.revealed ? "block" : "none";
+  if (s.revealed) {
+    const tally = {};
+    s.votes.forEach(v => tally[v.targetIdx] = (tally[v.targetIdx]||0)+1);
+    const max = Math.max(0, ...Object.values(tally));
+    const bars = $("g-bars"); bars.innerHTML = "";
+    s.players.forEach((p, i) => {
+      const n = tally[i] || 0;
+      const pct = Math.round(n / Math.max(1, s.votes.length) * 100);
+      const row = document.createElement("div"); row.className = "bar-wrap";
+      row.innerHTML = '<span class="bar-name">' + (n === max && n > 0 ? "👑 " : "") + p.name + '</span>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+        '<span class="bar-n">' + n + '</span>';
+      bars.appendChild(row);
+    });
+    $("g-next").classList.toggle("hidden", role !== "host");
+    $("g-waitnext").classList.toggle("hidden", role === "host");
+  }
+
+  const sc = $("g-scores"); sc.innerHTML = "";
+  [...s.players].sort((a,b) => b.score - a.score).forEach(p => {
+    const c = document.createElement("span"); c.className = "chip";
+    c.textContent = p.name + " " + p.score;
+    sc.appendChild(c);
+  });
+}
+
+function renderLobby() {
+  const ps = state.players;
+  $("lobby-count").textContent = ps.length;
+  const box = $("lobby-players"); box.innerHTML = "";
+  ps.forEach(p => {
+    const d = document.createElement("div"); d.className = "player";
+    d.innerHTML = "<span style='font-size:1.3rem'>🧑</span><span>" + p.name + "</span>";
+    box.appendChild(d);
+  });
+  const start = $("btn-start");
+  start.disabled = ps.length < 2;
+  start.textContent = ps.length < 2 ? "Il faut au moins 2 joueurs" : "Lancer la partie 🚀";
+}
+
+// ---------- init ----------
+(function init() {
+  const params = new URLSearchParams(location.search);
+  const c = (params.get("code") || "").toUpperCase();
+  if (c.length === 4) {
+    $("code-join").value = c;
+    $("name-join").focus();
+    toast("Code " + c + " pré-rempli ! Mets ton prénom 🙌");
+  }
+  if (typeof Peer === "undefined") {
+    setStatus("⚠️ Service de connexion non chargé. Recharge la page ou vérifie ta connexion.");
+  }
+})();
+</script>
+</body>
+</html>
